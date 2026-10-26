@@ -78,7 +78,7 @@ class TestRotTable(unittest.TestCase):
             os.remove(save_file)
 
     def test_default_table_is_not_shared_between_instances(self):
-        """Modifier une RotTable par défaut ne doit affecter ni les autres instances ni defaultRotTable"""
+        """Modifying a default RotTable must affect neither other instances nor defaultRotTable"""
         expected = defaultRotTable["AA"][0]
         RotTable().setTwist("AA", 0)
 

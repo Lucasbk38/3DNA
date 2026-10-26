@@ -9,7 +9,7 @@ from dna.Traj3D import Traj3D
 
 
 class TestCrossoverBase(unittest.TestCase):
-    """Tests généraux valables pour Tous les crossovers"""
+    """General tests valid for all crossovers"""
 
     POP_SIZE = 10
     NUM_CHILDREN = 5
@@ -28,19 +28,19 @@ class TestCrossoverBase(unittest.TestCase):
         self.fitness = [self.fitness_eval.evaluate(ind, self.traj, self.seq) for ind in self.population]
 
     def test_population_size(self):
-        """La taille de la population générée doit être exactement num_children"""
+        """The generated population size must be exactly num_children"""
         for crossover in self.crossovers:
             children = crossover.make_full_population(self.population, self.NUM_CHILDREN,self.fitness)
             self.assertEqual(len(children), self.NUM_CHILDREN)
 
     def test_empty_population(self):
-        """Une population vide ne doit jamais générer d'individus"""
+        """An empty population must never generate individuals"""
         for crossover in self.crossovers:
             children = crossover.make_full_population([], 0, [])
             self.assertEqual(children, [])
 
     def test_rot_table_keys_preserved(self):
-        """Les enfants doivent avoir exactement les mêmes clés que les parents"""
+        """Children must have exactly the same keys as their parents"""
         parent_keys = set(self.population[0].rot_table.keys())
 
         for crossover in self.crossovers:
@@ -49,7 +49,7 @@ class TestCrossoverBase(unittest.TestCase):
             self.assertEqual(parent_keys, child_keys)
 
     def test_rot_table_lengths_preserved(self):
-        """Les longueurs des listes de rotations doivent être conservées"""
+        """The lengths of the rotation lists must be preserved"""
         parent = self.population[0]
 
         for crossover in self.crossovers:
@@ -68,7 +68,7 @@ class TestMeanCrossover(unittest.TestCase):
         self.parents = [RotTable().random(), RotTable().random()]
 
     def test_mean_values_are_between_parents(self):
-        """Chaque valeur doit être comprise entre les deux parents"""
+        """Each value must lie between the two parents' values"""
         child = self.crossover.make_full_population(self.parents, 1, [1.0, 1.0])[0]
 
         p1, p2 = self.parents
@@ -86,10 +86,10 @@ class TestFitnessWeightedMeanCrossover(unittest.TestCase):
         np.random.seed(0)
         self.crossover = FitnessWeightedMeanCrossover()
         self.parents = [RotTable().random(), RotTable().random()]
-        self.fitness = [-10., -1.]  # -1 est le meilleur
+        self.fitness = [-10., -1.]  # -1 is the best
 
     def test_best_fitness_parent_influences_more(self):
-        """Le parent avec la fitness la plus proche de 0 doit influencer davantage"""
+        """The parent with the fitness closest to 0 must have more influence"""
 
         parents = [self.parents[0], self.parents[1]]
         child = self.crossover.make_full_population(parents, 1, fitness=self.fitness)[0]
@@ -107,7 +107,7 @@ class TestChooseBetweenParentsCrossover(unittest.TestCase):
         self.parents = [RotTable().random(), RotTable().random()]
 
     def test_child_values_come_from_parents(self):
-        """Chaque valeur doit provenir exactement d'un des deux parents"""
+        """Each value must come exactly from one of the two parents"""
         child = self.crossover.make_full_population(self.parents, 1, [1.0, 1.0])[0]
 
         p1, p2 = self.parents

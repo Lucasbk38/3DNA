@@ -42,8 +42,8 @@ class FitnessWeightedMeanCrossover(Crossover):
 
             rot_table_dict = {}
             for k,v in parent1.rot_table.items():
-                #On multiplie par la fitness de l'autre parent car plus grande est la fitness en valeur absolute,
-                #plus elle est mauvaise (car la fitness est négative)
+                #We multiply by the other parent's fitness because the larger the fitness in absolute value,
+                #the worse it is (because fitness is negative)
                 rot_table_dict[k] = [(parent1.rot_table[k][i] * fitness[parent_index2] + parent2.rot_table[k][i] * fitness[parent_index1]) \
                                       / (fitness[parent_index1] + fitness[parent_index2]) for i in range(len(v))]
             

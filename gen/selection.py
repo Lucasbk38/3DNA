@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 
 class Selection(ABC):
     @abstractmethod
-    def select(self, keepRate: float, individus: list[RotTable], fitness: list[float]) -> list[int]:
+    def select(self, keepRate: float, individuals: list[RotTable], fitness: list[float]) -> list[int]:
         pass
 
     @abstractmethod
@@ -19,14 +19,14 @@ class ElitismSelection(Selection):
     def __str__(self) -> str:
         return "Elitism"
 
-    # Sélection par elimination des plus faibles
-    def select(self, keepRate: float, individus: list[RotTable], fitness: list[float]) -> list[int]:
+    # Selection by eliminating the weakest
+    def select(self, keepRate: float, individuals: list[RotTable], fitness: list[float]) -> list[int]:
 
-        # Trier les indices des individus par fitness décroissante
-        individus_sorted = sorted(range(len(individus)), key=lambda i: fitness[i], reverse=True)
+        # Sort individual indices by decreasing fitness
+        individuals_sorted = sorted(range(len(individuals)), key=lambda i: fitness[i], reverse=True)
         
-        # Garder les indices correspondants aux meilleurs individus (le nombre de places est défini par le keepRate)
-        return individus_sorted[:int(keepRate * len(individus))]
+        # Keep the indices of the best individuals (the number of slots is set by keepRate)
+        return individuals_sorted[:int(keepRate * len(individuals))]
 
 class TournamentSelection(Selection):
     def __init__(self):
@@ -35,22 +35,22 @@ class TournamentSelection(Selection):
     def __str__(self) -> str:
         return "Tournament"
         
-    # Sélection par tournoi
-    def select(self, keepRate: float, individus: list[RotTable], fitness: list[float]) -> list[int]:
+    # Tournament selection
+    def select(self, keepRate: float, individuals: list[RotTable], fitness: list[float]) -> list[int]:
         selected: list[int] = []
-        size_of_selection = int(keepRate * len(individus)) - 1
+        size_of_selection = int(keepRate * len(individuals)) - 1
 
         for _ in range(size_of_selection):
-            # Choisir l'indice de 2 individus au hasard
-            p1 = random.randint(0, len(individus) - 1)
-            p2 = random.randint(0, len(individus) - 1)
-            # Prendre l'indice de l'individu avec le meilleur score au tournoi
+            # Pick the indices of 2 random individuals
+            p1 = random.randint(0, len(individuals) - 1)
+            p2 = random.randint(0, len(individuals) - 1)
+            # Take the index of the individual with the best score in the tournament
             if fitness[p1] > fitness[p2]:
                 selected.append(p1)
             else:
                 selected.append(p2)
 
-        return [max(range(len(individus)), key=lambda i: fitness[i])] + selected
+        return [max(range(len(individuals)), key=lambda i: fitness[i])] + selected
 
 
 class RouletteSelection(Selection):
@@ -60,17 +60,17 @@ class RouletteSelection(Selection):
     def __str__(self) -> str:
         return "Roulette"
     
-    # Sélection par roulette
-    def select(self, keepRate: float, individus: list[RotTable], fitness: list[float]) -> list[int]:
+    # Roulette selection
+    def select(self, keepRate: float, individuals: list[RotTable], fitness: list[float]) -> list[int]:
         expFitness = np.exp(np.array(fitness) / 100)
         
-        # Sélectionner les indices des individus par roulette avec un nombre de places défini par le keepRate
-        indices = np.random.choice(len(individus), int(keepRate * len(individus)) - 1, p=expFitness / expFitness.sum())
+        # Select individual indices by roulette with a number of slots set by keepRate
+        indices = np.random.choice(len(individuals), int(keepRate * len(individuals)) - 1, p=expFitness / expFitness.sum())
 
-        # Conversion en int
+        # Convert to int
         indices = [int(i) for i in indices]
 
-        return [max(range(len(individus)), key=lambda i: fitness[i])] + list(indices)
+        return [max(range(len(individuals)), key=lambda i: fitness[i])] + list(indices)
 
 
 class RankSelection(Selection):
@@ -80,32 +80,32 @@ class RankSelection(Selection):
     def __str__(self) -> str:
         return "Rank"
     
-    # Sélection par rang
-    def select(self, keepRate: float, individus: list[RotTable], fitness: list[float]):
+    # Rank selection
+    def select(self, keepRate: float, individuals: list[RotTable], fitness: list[float]):
         selected: list[int] = []
-        size_of_selection = int(keepRate * len(individus)) - 1
+        size_of_selection = int(keepRate * len(individuals)) - 1
 
-        # Trier les indices des individus selon leur score (le pire en premier)
-        individus_sorted = sorted(range(len(individus)), key=lambda i: fitness[i])
+        # Sort individual indices by score (worst first)
+        individuals_sorted = sorted(range(len(individuals)), key=lambda i: fitness[i])
 
-        # Attribuer un rang à chaque individu (1 = pire, N = meilleur)
-        N = len(individus_sorted)
+        # Assign a rank to each individual (1 = worst, N = best)
+        N = len(individuals_sorted)
         ranks = list(range(1, N + 1))  # [1, 2, ..., N]
 
-        # Somme des rangs
+        # Sum of the ranks
         sum_of_ranks = sum(ranks)
 
-        # Sélectionner les indices des individus par roulette basée sur les rangs (nombre de places défini par le keepRate)
+        # Select individual indices by rank-based roulette (number of slots set by keepRate)
         for _ in range(size_of_selection):
             r = random.uniform(0, sum_of_ranks)
             cumul = 0
-            for ind, rank in zip(individus_sorted, ranks):
+            for ind, rank in zip(individuals_sorted, ranks):
                 cumul += rank
                 if cumul >= r:
                     selected.append(ind)
                     break
 
-        return [max(range(len(individus)), key=lambda i: fitness[i])] + selected
+        return [max(range(len(individuals)), key=lambda i: fitness[i])] + selected
     
 class TournamentWithHopeSelection(Selection):
     def __init__(self, hopeProbability = 0.001):
@@ -115,27 +115,27 @@ class TournamentWithHopeSelection(Selection):
     def __str__(self) -> str:
         return f"TwH($hp={self.hopeProbability}$)"
         
-    # Sélection par tournoi
-    def select(self, keepRate: float, individus: list[RotTable], fitness: list[float]) -> list[int]:
+    # Tournament selection
+    def select(self, keepRate: float, individuals: list[RotTable], fitness: list[float]) -> list[int]:
         selected: list[int] = []
-        size_of_selection = int(keepRate * len(individus)) - 1
+        size_of_selection = int(keepRate * len(individuals)) - 1
 
         for _ in range(size_of_selection):
-            # Choisir les indices de 2 individus au hasard
-            p1 = random.randint(0, len(individus) - 1)
-            p2 = random.randint(0, len(individus) - 1)
-            # Prendre l'indice du meilleur du tournoi mais le pire peut avoir une chance
+            # Pick the indices of 2 random individuals
+            p1 = random.randint(0, len(individuals) - 1)
+            p2 = random.randint(0, len(individuals) - 1)
+            # Take the index of the tournament winner, but the loser has a small chance
             p = random.uniform(0, 1)
             if p < self.hopeProbability:
                 if fitness[p1] > fitness[p2]:
                     selected.append(p2)
                 else:
                     selected.append(p1)
-            # Tournoi normal
+            # Normal tournament
             else:
                 if fitness[p1] > fitness[p2]:
                     selected.append(p1)
                 else:
                     selected.append(p2)
 
-        return [max(range(len(individus)), key=lambda i: fitness[i])] + selected
+        return [max(range(len(individuals)), key=lambda i: fitness[i])] + selected

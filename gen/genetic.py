@@ -88,9 +88,9 @@ def genetic_algorithm(num_generations: int, generation_size: int, keep_rate: flo
             best_individual_index = i
 
     # Remove comments here if you want to plot the average, std or median of the fitness of the generation (log-scale)
-    # plt.plot(range(num_generations), -5 * np.log10(-np.array(avgs_list)),     label=f"Avg - Sélection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
-    # plt.plot(range(num_generations), -5 * np.log10(np.array(stds_list)),      label=f"Std - Sélection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
-    # plt.plot(range(num_generations), -5 * np.log10(-np.array(medians_list)), label=f"Med - Sélection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
+    # plt.plot(range(num_generations), -5 * np.log10(-np.array(avgs_list)),     label=f"Avg - Selection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
+    # plt.plot(range(num_generations), -5 * np.log10(np.array(stds_list)),      label=f"Std - Selection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
+    # plt.plot(range(num_generations), -5 * np.log10(-np.array(medians_list)), label=f"Med - Selection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
 
     if visualisation:
         for _ in traj3d.compute(seq, current_gen[best_individual_index], saveTraj=True): pass
@@ -133,16 +133,16 @@ def benchmark(
             if score > best_fitness:
                 best_rottable, best_fitness = rottable, score
 
-        plt.plot(range(num_generations), list_best_fitness_log_avg / rounds, label=f"Avg log best - Sélection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
+        plt.plot(range(num_generations), list_best_fitness_log_avg / rounds, label=f"Avg log best - Selection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
                     
     plt.legend(loc = 3, prop = { 'size': 6 })
-    plt.xlabel("Génération n")
-    plt.ylabel("Evaluation du meilleur individu de la génération (échelle logarithmique)")
+    plt.xlabel("Generation n")
+    plt.ylabel("Fitness of the best individual of the generation (log scale)")
     plt.savefig('fig.png')
     plt.show()
     dir = "gen/rotTableExamples"
     with open(seq_filename, 'r', encoding='utf-8') as file:
         nb_nucleotide = len(''.join(line.rstrip('\n') for line in list(file)[1:]))
-    fichier = os.path.join(dir, f"{nb_nucleotide}nucleotide_{best_fitness}.json")
-    with open(fichier, 'w') as file:
+    output_path = os.path.join(dir, f"{nb_nucleotide}nucleotide_{best_fitness}.json")
+    with open(output_path, 'w') as file:
         json_dump({ **best_rottable.rot_table, "score": [best_fitness] },file,indent = 4)

@@ -14,11 +14,11 @@ class Mutation(ABC):
     def __str__(self) -> str:
         pass
 
-    def mutate(self, individu: RotTable, fitness: float) -> RotTable:
+    def mutate(self, individual: RotTable, fitness: float) -> RotTable:
         rot_table_dict: dict[str, list[float]] = {}
         log_fit = np.log10(1 - fitness)
 
-        for k, dinuc in individu.rot_table.items():
+        for k, dinuc in individual.rot_table.items():
             rot_table_dict[k] = []
             for i, e in enumerate(dinuc):
                 if i >= 2:
@@ -32,7 +32,7 @@ class Mutation(ABC):
         return RotTable(rot_table_dict)
     
     def mutate_population(self, population: list[RotTable], fitnesses: list[float]):
-        return [self.mutate(individu, fitness) for individu, fitness in zip(population, fitnesses)]
+        return [self.mutate(individual, fitness) for individual, fitness in zip(population, fitnesses)]
 
 
     
