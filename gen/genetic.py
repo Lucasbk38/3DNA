@@ -19,15 +19,17 @@ from gen.selection import RouletteSelection, RankSelection, TournamentSelection,
 
 
 def genetic_algorithm(num_generations: int, generation_size: int, keep_rate: float, duplicate_rate: float, salt_rate: float, seq_filename: str, selection: Selection, crossover: Crossover, mutation: Mutation, fitness: Fitness, init_gen: Callable[[], RotTable] = RotTable.random, benchmark = False, visualisation = False, comparison = False):
-    assert keep_rate >= 0 and duplicate_rate >= 0 and salt_rate >= 0 and keep_rate + duplicate_rate + salt_rate <= 1
+    if not (keep_rate >= 0 and duplicate_rate >= 0 and salt_rate >= 0 and keep_rate + duplicate_rate + salt_rate <= 1):
+        raise ValueError("keep_rate, duplicate_rate and salt_rate must be >= 0 and sum to at most 1")
     
     traj3d = Traj3D(show=visualisation)
 
-    line_list = [line.rstrip('\n') for line in open(seq_filename)]
+    with open(seq_filename) as file:
+        line_list = [line.rstrip('\n') for line in file]
     seq = ''.join(line_list[1:])
 
     current_gen = [init_gen() for _ in range(generation_size)]
-    eval = [0. for _ in range(generation_size)]
+    fitnesses = [0. for _ in range(generation_size)]
     
     best_fitnesses_list: list[float] = []
     medians_list: list[float] = []
@@ -37,15 +39,15 @@ def genetic_algorithm(num_generations: int, generation_size: int, keep_rate: flo
     for i_gen in range(num_generations):
         best_fitness = -inf
         for i in range(generation_size):
-            eval[i] = fitness.evaluate(current_gen[i], traj3d, seq)
+            fitnesses[i] = fitness.evaluate(current_gen[i], traj3d, seq)
 
-            if best_fitness < eval[i]:
-                best_fitness = eval[i]
+            if best_fitness < fitnesses[i]:
+                best_fitness = fitnesses[i]
 
         if benchmark:
-            avg = statistics.mean(eval)
-            std = statistics.stdev(eval)
-            med = statistics.median(eval)
+            avg = statistics.mean(fitnesses)
+            std = statistics.stdev(fitnesses)
+            med = statistics.median(fitnesses)
 
             medians_list.append(med)
             avgs_list.append(avg)
@@ -54,18 +56,26 @@ def genetic_algorithm(num_generations: int, generation_size: int, keep_rate: flo
             print(f"generation: {i_gen}, best fitness: {best_fitness}, med: {med}, avg: {avg}, sd: {std}")
         best_fitnesses_list.append(best_fitness)
 
-        selected_indices = selection.select(keep_rate, current_gen, eval)
+        selected_indices = selection.select(keep_rate, current_gen, fitnesses)
         selected = [current_gen[i] for i in selected_indices]
         mutated: list[RotTable] = []
+        mutated_parents: list[int] = []
 
         for _ in range(int(generation_size * duplicate_rate)):
             i: int = np.random.choice(selected_indices)
-            mutated.append(mutation.mutate(current_gen[i], eval[i]))
+            mutated_parents.append(i)
+            mutated.append(mutation.mutate(current_gen[i], fitnesses[i]))
 
-        kept = selected + mutated + [RotTable.random() for _ in range(int(generation_size * salt_rate))]
+        salt = [RotTable.random() for _ in range(int(generation_size * salt_rate))]
 
-        crossed = crossover.make_full_population(kept, generation_size - len(kept), eval)
-        mutated_children = mutation.mutate_population(crossed, eval)
+        # kept_fitnesses[j] is the fitness of kept[j]: a mutated copy takes its parent's fitness, a salt individual is evaluated
+        # (kept is truncated so that the population never grows past generation_size)
+        kept = (selected + mutated + salt)[:generation_size]
+        kept_fitnesses = ([fitnesses[i] for i in selected_indices] + [fitnesses[i] for i in mutated_parents] + [fitness.evaluate(ind, traj3d, seq) for ind in salt])[:generation_size]
+
+        crossed = crossover.make_full_population(kept, generation_size - len(kept), kept_fitnesses)
+        # Children have no fitness yet (and the crossover API does not expose their parents): anneal with the median kept fitness
+        mutated_children = mutation.mutate_population(crossed, [statistics.median(kept_fitnesses)] * len(crossed))
 
         current_gen = kept + mutated_children
     
@@ -78,9 +88,9 @@ def genetic_algorithm(num_generations: int, generation_size: int, keep_rate: flo
             best_individual_index = i
 
     # Remove comments here if you want to plot the average, std or median of the fitness of the generation (log-scale)
-    # plt.plot(range(num_generations), -5 * np.log10(-np.array(list_avg)),     label=f"Avg - Sélection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
-    # plt.plot(range(num_generations), -5 * np.log10(np.array(list_std)),      label=f"Std - Sélection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
-    # plt.plot(range(num_generations), -5 * np.log10(-np.array(list_medians)), label=f"Med - Sélection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
+    # plt.plot(range(num_generations), -5 * np.log10(-np.array(avgs_list)),     label=f"Avg - Sélection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
+    # plt.plot(range(num_generations), -5 * np.log10(np.array(stds_list)),      label=f"Std - Sélection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
+    # plt.plot(range(num_generations), -5 * np.log10(-np.array(medians_list)), label=f"Med - Sélection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
 
     if visualisation:
         traj3d.compute(seq,current_gen[best_individual_index], saveTraj=True)
@@ -106,7 +116,7 @@ def benchmark(
     crossovers: list[Crossover] = [ MeanCrossover() ],
     fitnesses: list[Fitness] = [ FitnessNorm2Last() ],
     init_gen = RotTable.random,
-    round = 1
+    rounds = 1
 ):
     best_fitness = -inf
     best_rottable = RotTable()
@@ -116,14 +126,14 @@ def benchmark(
 
         list_best_fitness_log_avg = np.array([0] * num_generations)
 
-        for r in range(round):
+        for r in range(rounds):
             print(f"round {r + 1}")
             rottable, score, list_best_fitness = genetic_algorithm(num_generations, generation_size, keep_rate, duplicate_rate, salt_rate, seq_filename, selection, crossover, mutation, fitness, init_gen, True, False)
             list_best_fitness_log_avg = list_best_fitness_log_avg + np.log(-np.array(list_best_fitness))
             if score > best_fitness:
                 best_rottable, best_fitness = rottable, score
 
-            plt.plot(range(num_generations), list_best_fitness_log_avg / round, label=f"Avg log best - Sélection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
+        plt.plot(range(num_generations), list_best_fitness_log_avg / rounds, label=f"Avg log best - Sélection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
                     
     plt.legend(loc = 3, prop = { 'size': 6 })
     plt.xlabel("Génération n")
