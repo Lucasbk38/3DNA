@@ -1,7 +1,7 @@
 import unittest
 import os
 import json
-from dna.RotTable import RotTable
+from dna.RotTable import RotTable, defaultRotTable
 
 class TestRotTable(unittest.TestCase):
     
@@ -76,6 +76,14 @@ class TestRotTable(unittest.TestCase):
         # Clean up
         if os.path.exists(save_file):
             os.remove(save_file)
+
+    def test_default_table_is_not_shared_between_instances(self):
+        """Modifier une RotTable par défaut ne doit affecter ni les autres instances ni defaultRotTable"""
+        expected = defaultRotTable["AA"][0]
+        RotTable().setTwist("AA", 0)
+
+        self.assertEqual(RotTable().getTwist("AA"), expected)
+        self.assertEqual(defaultRotTable["AA"][0], expected)
 
 if __name__ == "__main__":
     unittest.main()
