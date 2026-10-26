@@ -93,13 +93,13 @@ def genetic_algorithm(num_generations: int, generation_size: int, keep_rate: flo
     # plt.plot(range(num_generations), -5 * np.log10(-np.array(medians_list)), label=f"Med - Sélection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
 
     if visualisation:
-        traj3d.compute(seq,current_gen[best_individual_index], saveTraj=True)
+        for _ in traj3d.compute(seq, current_gen[best_individual_index], saveTraj=True): pass
         traj3d.draw()
     
     if comparison:
         traj = Traj3D(True)
         print(f"Before modifying the rotation table the last point had a norm of : {fitness.evaluate(RotTable(defaultRotTable), traj, seq)}")
-        traj.compute(seq, RotTable(defaultRotTable), saveTraj=True)
+        for _ in traj.compute(seq, RotTable(defaultRotTable), saveTraj=True): pass
         traj.draw()
     
     return current_gen[best_individual_index], best_fitness, best_fitnesses_list

@@ -15,7 +15,6 @@ parser.add_argument("--save-traj", help="Save the DNA 3D trajectory", action="st
 parser.add_argument("--save-fig", help="Save the figure of the DNA 3D trajectory", action="store_true")
 parser.add_argument("--draw", help="Draw the DNA 3D trajectory", action="store_true")
 parser.add_argument("--rot-table", help="Input filename of rotation table", default=os_path.join(here, "table.json"))
-parser.parse_args()
 args = parser.parse_args()
 
 def main():
@@ -26,7 +25,7 @@ def main():
     lineList = [line.rstrip('\n') for line in open(args.filename)]
     # Formatting
     seq = ''.join(lineList[1:])
-    traj.compute(seq, rot_table, saveTraj=True)
+    for _ in traj.compute(seq, rot_table, saveTraj=True): pass
 
     working_dir = os_getcwd()
     basename = os_path.basename(args.filename).split('.')[0]
