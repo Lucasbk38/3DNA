@@ -141,6 +141,7 @@ def benchmark(
     plt.savefig('fig.png')
     plt.show()
     dir = "gen/rotTableExamples"
+    os.makedirs(dir, exist_ok=True)
     with open(seq_filename, 'r', encoding='utf-8') as file:
         nb_nucleotide = len(''.join(line.rstrip('\n') for line in list(file)[1:]))
     output_path = os.path.join(dir, f"{nb_nucleotide}nucleotide_{best_fitness}.json")
