@@ -3,7 +3,7 @@ from dna.Traj3D import *
 from gen.fitness import *
 
 def any_rottable_result(rottable_filename: str, seq_filename: str):
-    rottable = RotTable(json_load(open(rottable_filename)))
+    rottable = RotTable({ k: v for k, v in json_load(open(rottable_filename)).items() if k != "score" })
     fit = FitnessNorm2Last()
     traj = Traj3D(True)
     lineList = [line.rstrip('\n') for line in open(seq_filename)]

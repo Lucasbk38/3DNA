@@ -19,4 +19,4 @@ benchmark(
 )
 
 # any_rottable_result('gen/rotTableExamples/3-12.json', 'data/plasmid_8k.fasta')
-# any_rottable_result('./gen/rotTableExamples/8127nucleotide_-4.316128856546181.json','data/plasmid_8k.fasta')
+# any_rottable_result('./gen/rotTableExamples/7939nucleotide_-4.316128856546181.json','data/plasmid_8k.fasta')

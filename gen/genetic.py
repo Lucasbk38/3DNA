@@ -142,9 +142,7 @@ def benchmark(
     plt.show()
     dir = "gen/rotTableExamples"
     with open(seq_filename, 'r', encoding='utf-8') as file:
-        seq = file.read()
-    nb_nucleotide = len(seq)
+        nb_nucleotide = len(''.join(line.rstrip('\n') for line in list(file)[1:]))
     fichier = os.path.join(dir, f"{nb_nucleotide}nucleotide_{best_fitness}.json")
     with open(fichier, 'w') as file:
-        best_rottable.rot_table["score"] = [best_fitness]
-        json_dump(best_rottable.rot_table,file,indent = 4)
+        json_dump({ **best_rottable.rot_table, "score": [best_fitness] },file,indent = 4)
