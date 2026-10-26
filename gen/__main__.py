@@ -1,9 +1,11 @@
+from gen.selection import *
+from gen.mutation import *
+from gen.crossover import *
+from gen.fitness import *
 from gen.genetic import *
 from gen.result_on_plasmid import any_rottable_result
-from gen.mutation import *
-# genetic_algorithm(15,30,"data/plasmid_8k.fasta",Roulette(),GaussianAdditiveDeltaMutation(5),True,True,True)
 
-# np.random.seed()
+# genetic_algorithm(15, 30, "data/plasmid_8k.fasta", Roulette(), GaussianAdditiveDeltaMutation(5), True, True, True)
 
 
 benchmark(
@@ -16,5 +18,5 @@ benchmark(
     [ FitnessNorm2AvgLast2() ]
 )
 
-#any_rottable_result('gen/rotTableExamples/3-12.json', 'data/plasmid_8k.fasta')
+# any_rottable_result('gen/rotTableExamples/3-12.json', 'data/plasmid_8k.fasta')
 # any_rottable_result('./gen/rotTableExamples/8127nucleotide_-4.316128856546181.json','data/plasmid_8k.fasta')
