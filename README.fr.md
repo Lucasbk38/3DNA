@@ -80,6 +80,6 @@ Vous pouvez également constater les résultats des tables de rotation en décom
 Assurez-vous d'avoir installer les modules nécessaires dans `requirements.txt`
 Le score du meilleur individu, la moyenne, la médiane et l'écart type seront donné pour chaque génération jusqu'à la dernière génération. Un graphique contenant les courbes s'affichera.
 
-Pour exécuter tous les tests, il suffit de saisir `converage run -m pytest`
+Pour exécuter tous les tests, il suffit de saisir `python -m pytest`
 Pour voir le recouvrement d'un fichier, il suffit de saisir `python -m pytest tests/test_**nom_voulu**.py --cov=gen.**nom_voulu** --cov-report=term-missing`
-Assurez-vous d'avoir installer le module `pytest` et `pytest-cov`
+Assurez-vous d'avoir installé `pytest` et `pytest-cov` : `pip install -r requirements-dev.txt`

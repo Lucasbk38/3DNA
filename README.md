@@ -96,10 +96,10 @@ Requires Python ≥ 3.11.
 
 ```bash
 python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # requirements.txt + pytest, pytest-cov
 
 python -m gen                          # run the GA / benchmark configured in gen/__main__.py
-python -m unittest discover tests      # 33 unit tests
+python -m pytest                       # unit tests
 ```
 
 Run commands from the repository root (`dna/table.json` is loaded with a relative path).
