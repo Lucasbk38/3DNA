@@ -130,7 +130,7 @@ class TournamentWithHopeSelection(Selection):
                 if fitness[p1] > fitness[p2]:
                     selected.append(p2)
                 else:
-                    selected.append(p2)
+                    selected.append(p1)
             # Tournoi normal
             else:
                 if fitness[p1] > fitness[p2]:

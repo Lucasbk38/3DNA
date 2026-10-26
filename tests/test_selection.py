@@ -190,11 +190,23 @@ class TestTournamentWithHopeSelection(unittest.TestCase):
 
         self.assertTrue(found, "Le pire doit parfois être sélectionné avec l'espoir")
 
+    def test_hope_always_picks_the_worse_of_the_pair(self):
+        """Avec hopeProbability=1, le pire de chaque paire est toujours choisi"""
+        fitness = list(range(10)) # plus grand = meilleur
+        individus = [None] * 10
+        pairs = [(i, (i * 3 + 1) % 10) for i in range(10)]
+        draws = iter([x for pair in pairs for x in pair])
+        original_randint = random.randint
+        random.randint = lambda a, b: next(draws)
+        try:
+            selected = TournamentWithHopeSelection(hopeProbability=1).select(1.0, individus, fitness)
+        finally:
+            random.randint = original_randint
 
-
-
-
-
+        # Le premier élément est le meilleur individu (élitisme), puis un perdant par paire
+        self.assertEqual(selected[0], 9)
+        for (p1, p2), s in zip(pairs, selected[1:]):
+            self.assertEqual(s, min(p1, p2))
 
 
 if __name__ == "__main__":
