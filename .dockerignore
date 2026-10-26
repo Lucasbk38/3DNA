@@ -1,0 +1,8 @@
+venv
+.git
+.claude-notes
+__pycache__
+*.pdf
+documents
+.coverage
+.pytest_cache

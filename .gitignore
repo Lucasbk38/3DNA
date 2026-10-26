@@ -1,5 +1,9 @@
 __pycache__
 *.pyc
-*.png
+/*.png
+/*.csv
 .DS_Store
 .vscode
+venv/
+.coverage
+.pytest_cache/

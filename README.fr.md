@@ -1,6 +1,6 @@
 # ST2 (Théorie des Jeux) - EI Algorithmique Génétique
 
-![CentraleSupelec Logo](./CentraleSupelec%20Quadri%20UPSaclay.jpg)
+![CentraleSupelec Logo](./documents/centralesupelec-logo.jpg)
 
 ## Membres
 
