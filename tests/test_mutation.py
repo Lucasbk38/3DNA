@@ -20,16 +20,13 @@ class TestMutations(unittest.TestCase):
         self.base_mutator = GaussianAdditiveMutation(sigma=0.1)
         self.sa_mutator = SimulatedAnnealingMutation(mutation=self.base_mutator, key="sigma", alpha=0.5)
 
-    def test_values_above_threshold_are_not_mutated(self):
-        """Values greater than or equal to 2 are kept unchanged"""
-        for k in self.individual.rot_table:
-            self.individual.rot_table[k][0] = 2.5
-
+    def test_direction_is_not_mutated(self):
+        """Only twist and wedge (indices 0 and 1) are mutated, the direction (index 2) is kept"""
         mutator = GaussianAdditiveMutation(sigma=10.0)
         mutated = mutator.mutate(self.individual, fitness=-1.0)
 
         for k in mutated.rot_table:
-            self.assertEqual(mutated.rot_table[k][0], self.individual.rot_table[k][0])
+            self.assertEqual(mutated.rot_table[k][2], self.individual.rot_table[k][2])
 
     def test_mutation_does_not_modify_original_individual(self):
         """Checks that a new object is returned"""
@@ -53,7 +50,7 @@ class TestMutations(unittest.TestCase):
         mutated_individual = GaussianAdditiveMutation().mutate(self.individual, -1)
         for k, dinuc in mutated_individual.rot_table.items():
             for i, val in enumerate(dinuc):
-                if self.individual.rot_table[k][i] >= 2:
+                if i >= 2:
                     self.assertEqual(val, self.individual.rot_table[k][i])
                 else:
                     min_val = rotTableConfig[k][i] - rotTableConfig[k][3 + i]
@@ -65,7 +62,7 @@ class TestMutations(unittest.TestCase):
         mutated_individual = GaussianAdditiveDeltaMutation().mutate(self.individual, -1)
         for k, dinuc in mutated_individual.rot_table.items():
             for i, val in enumerate(dinuc):
-                if self.individual.rot_table[k][i] >= 2:
+                if i >= 2:
                     self.assertEqual(val, self.individual.rot_table[k][i])
                 else:
                     min_val = rotTableConfig[k][i] - rotTableConfig[k][3 + i]
@@ -77,7 +74,7 @@ class TestMutations(unittest.TestCase):
         mutated_individual = GaussianAdditiveDeltaLog10FitnessAnnealedMutation().mutate(self.individual, -1)
         for k, dinuc in mutated_individual.rot_table.items():
             for i, val in enumerate(dinuc):
-                if self.individual.rot_table[k][i] >= 2:
+                if i >= 2:
                     self.assertEqual(val, self.individual.rot_table[k][i])
                 else:
                     min_val = rotTableConfig[k][i] - rotTableConfig[k][3 + i]
@@ -89,7 +86,7 @@ class TestMutations(unittest.TestCase):
         mutated_individual = GaussianMultiplicativeMutation().mutate(self.individual, -1)
         for k, dinuc in mutated_individual.rot_table.items():
             for i, val in enumerate(dinuc):
-                if self.individual.rot_table[k][i] >= 2:
+                if i >= 2:
                     self.assertEqual(val, self.individual.rot_table[k][i])
                 else:
                     min_val = rotTableConfig[k][i] - rotTableConfig[k][3 + i]
