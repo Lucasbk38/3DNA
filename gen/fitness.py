@@ -39,7 +39,7 @@ class FitnessNorm2AvgLast2(Fitness):
         return "$-{\\sigma||\\cdot||}_2/2$"
 
     def evaluate(self, rot_table: RotTable, traj: Traj3D, seq: str):
-        [a, b, c] = list(traj.compute(seq + seq[:2], rot_table, values=[1, -2, -1]))
+        [a, b, c] = list(traj.compute(seq + seq[:2], rot_table, values=[0, -2, -1]))
 
         d1 = np.linalg.norm(b, 2)
         d2 = np.linalg.norm(a - c, 2)
