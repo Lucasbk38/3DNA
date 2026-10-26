@@ -32,7 +32,13 @@ class Mutation(ABC):
         return RotTable(rot_table_dict)
     
     def mutate_population(self, population: list[RotTable], fitnesses: list[float]):
-        return [self.mutate(individual, fitness) for individual, fitness in zip(population, fitnesses)]
+        mutated = [self.mutate(individual, fitness) for individual, fitness in zip(population, fitnesses)]
+        self.end_generation()
+        return mutated
+
+    def end_generation(self) -> None:
+        """Called once per generation, after mutating the population (wrappers forward it to the mutation they wrap)"""
+        pass
 
 
     
@@ -85,6 +91,9 @@ class ThresholdMutation(Mutation):
     
     def mutate_value(self, e: float, delta: float, log_fit: float) -> float:
         return self.mutator.mutate_value(e, delta, log_fit) if np.random.random() <= self.mutation_probability else e
+
+    def end_generation(self) -> None:
+        self.mutator.end_generation()
     
 class SimulatedAnnealingMutation(Mutation):
     """We lower the chance of mutation as the simulation goes on"""
@@ -98,12 +107,9 @@ class SimulatedAnnealingMutation(Mutation):
     def __str__(self) -> str:
         return f"SA({ self.mutation }, $\\{self.key} \\propto {self.alpha:.3f}^t$)"
     
-    def mutate_population(self, population: list[RotTable], fitnesses: list[float]):
-        mutated = super().mutate_population(population, fitnesses)
-
+    def end_generation(self) -> None:
         setattr(self.mutation, self.key, getattr(self.mutation, self.key) * self.alpha)
-
-        return mutated
+        self.mutation.end_generation()
     
     def mutate_value(self, e: float, delta: float, log_fit: float) -> float:
         return self.mutation.mutate_value(e, delta, log_fit)

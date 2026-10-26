@@ -99,7 +99,7 @@ class TestMutations(unittest.TestCase):
         initial_sigma = self.base_mutator.sigma
         alpha = self.sa_mutator.alpha
 
-        # Premier appel
+        # First call
         pop1 = self.sa_mutator.mutate_population(self.population, self.fitnesses)
         self.assertAlmostEqual(self.base_mutator.sigma, initial_sigma * alpha)
 
@@ -110,6 +110,14 @@ class TestMutations(unittest.TestCase):
         # Check that the returned individuals are valid
         for p in pop1 + pop2:
             self.assertIsInstance(p, RotTable)
+
+    def test_alpha_decay_when_wrapped(self):
+        """Annealing still happens when SimulatedAnnealingMutation is wrapped in a ThresholdMutation"""
+        initial_sigma = self.base_mutator.sigma
+        wrapped = ThresholdMutation(self.sa_mutator, mutation_probability=0.2)
+
+        wrapped.mutate_population(self.population, self.fitnesses)
+        self.assertAlmostEqual(self.base_mutator.sigma, initial_sigma * self.sa_mutator.alpha)
 
     def test_threshold_mutator_zero_probability(self):
         """Tests that the individual does not change"""
