@@ -1,3 +1,4 @@
+import copy
 import itertools
 import os
 import statistics
@@ -120,6 +121,7 @@ def benchmark(
 ):
     best_fitness = -inf
     best_rottable = RotTable()
+    plt.figure(figsize=(10, 6))
     
     for selection, mutation, crossover, fitness in itertools.product(selections, mutations, crossovers, fitnesses):
         print(f"{selection=}, {mutation=} and {crossover=} for {fitness=}")
@@ -128,17 +130,17 @@ def benchmark(
 
         for r in range(rounds):
             print(f"round {r + 1}")
-            rottable, score, list_best_fitness = genetic_algorithm(num_generations, generation_size, keep_rate, duplicate_rate, salt_rate, seq_filename, selection, crossover, mutation, fitness, init_gen, True, False)
-            list_best_fitness_log_avg = list_best_fitness_log_avg + np.log(-np.array(list_best_fitness))
+            rottable, score, list_best_fitness = genetic_algorithm(num_generations, generation_size, keep_rate, duplicate_rate, salt_rate, seq_filename, selection, crossover, copy.deepcopy(mutation), fitness, init_gen, True, False) # fresh copy: annealing must not carry over between runs
+            list_best_fitness_log_avg = list_best_fitness_log_avg + np.log10(-np.array(list_best_fitness))
             if score > best_fitness:
                 best_rottable, best_fitness = rottable, score
 
         plt.plot(range(num_generations), list_best_fitness_log_avg / rounds, label=f"Avg log best - Selection: {selection}; Mutation: {mutation}; Crossover: {crossover}")
                     
-    plt.legend(loc = 3, prop = { 'size': 6 })
+    plt.legend(loc = "upper center", bbox_to_anchor = (0.5, -0.12), prop = { 'size': 7 })
     plt.xlabel("Generation n")
-    plt.ylabel("Fitness of the best individual of the generation (log scale)")
-    plt.savefig('fig.png')
+    plt.ylabel("log10 of the best individual's closure distance (Å)")
+    plt.savefig('fig.png', bbox_inches = "tight")
     plt.show()
     dir = "gen/rotTableExamples"
     os.makedirs(dir, exist_ok=True)
