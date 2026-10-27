@@ -20,24 +20,33 @@ used *genetic* algorithms to work on *genetic* material.
 
 ## Results
 
-| Sequence | Length | Final start/end gap | Run time |
-| --- | --- | --- | --- |
-| `plasmid_8k.fasta` | 7,939 bp | **< 10⁻¹¹ Å** | ~10 min |
-| `plasmid_180k.fasta` | 180,184 bp | **≈ 5 × 10⁻¹⁰ Å** | ~2 h |
+Distances below are the fitness: the mean of how far the copies of the first two nucleotides
+land from the real ones, in Å (1 Å = 0.1 nm; consecutive base pairs are 3.38 Å apart).
 
-These runs used 64 individuals over ~1–2k generations. The best tables are saved in
-[`gen/rotTableExamples/`](gen/rotTableExamples), and the score is in the file name.
+| Sequence | Length | Random tables (gen. 0) | After 1024 generations | Run time |
+| --- | --- | --- | --- | --- |
+| `plasmid_8k.fasta` | 7,939 bp | ~400–1,500 Å | **0.19 Å** (seeds 1/2/3: 0.19 / 0.81 / 2.3 Å) | ~45 s |
+| `plasmid_180k.fasta` | 180,184 bp | ~3,000 Å | **2.6 Å** | ~6 min |
+
+The plasmid closes to within a fraction of a base-pair spacing, in under a minute on a laptop.
+Closing only the position (`FitnessNorm2Last`, ignoring the direction) is much easier: it
+reaches 0.003–0.05 Å on the 8k plasmid. The best tables are saved in
+[`gen/rotTableExamples/`](gen/rotTableExamples), with the score in the file name, and
+`python -m gen` reproduces the 8k result (seeded).
 
 The framework is built so that any selection / crossover / mutation / fitness combination
 can be benchmarked with one call. Comparing selection strategies with everything else fixed
-(y axis: log₁₀ of the distance between the two ends of the best individual of each generation):
+(8k plasmid, average of 3 runs each, y axis: log₁₀ of the best individual's distance in Å):
 
 <p align="center">
   <img src="documents/selection-benchmark.png" alt="Selection strategies benchmark" width="85%"/>
 </p>
 
-Tournament-with-hope (the loser of a tournament still wins with probability 1 %) and
-roulette selection keep enough diversity to keep improving. Pure elitism stalls early.
+Elitism (keep the best) converges fastest at first, then stalls. Tournament-with-hope (a
+tournament's loser still wins with probability 1 %) keeps enough diversity to keep improving
+and ends best: median 0.78 Å over the 3 runs, against 1.7–3.1 Å for the others. With only 3
+runs per strategy and a large spread between seeds, this ranking is indicative, not
+statistically established.
 
 ## How it works
 
@@ -49,9 +58,10 @@ Each angle is constrained to `mean ± SD` from the experimental table
 
 **Fitness (maximised, 0 is perfect).** We build the 3D trajectory by chaining 4×4
 homogeneous transformation matrices (`dna/Traj3D.py`) and score how badly it fails to
-close. `FitnessNorm2Last` measures the distance between the first and last points.
-`FitnessNorm2AvgLast2` also checks that the curve comes back *in the right direction* by
-looking at the last two points, so the loop closes smoothly instead of forming a kink.
+close. The sequence is extended with copies of its first nucleotides (it is a loop).
+`FitnessNorm2Last` measures how far the copy of the first nucleotide lands from the real one.
+`FitnessNorm2AvgLast2` does the same for the first **two** nucleotides, so the curve must
+also come back *in the right direction*: the loop closes smoothly instead of forming a kink.
 
 **Generation loop** (`gen/genetic.py`):
 
@@ -73,17 +83,17 @@ evaluate → select survivors (keepRate)
 | Mutation wrappers | `ThresholdMutation` (apply with probability *p*), `SimulatedAnnealingMutation` (geometric decay of any parameter, e.g. σ·αⁿ) |
 | Fitness | `FitnessNorm2Last`, `FitnessNorm2AvgLast2` |
 
-Wrappers compose like decorators, so the best configuration we found reads as one line:
+Wrappers compose like decorators, so the best configuration (found by a grid search over
+σ, α, mutation type and population size, 3 seeds each) reads as one call:
 
 ```python
 benchmark(
     1024, 64,                 # generations, population size
-    1/8, 1/8, 1/64,           # keepRate, duplicateRate, saltRate
+    1/8, 1/8, 1/64,           # keep_rate, duplicate_rate, salt_rate
     "data/plasmid_8k.fasta",
     [TournamentWithHopeSelection(hopeProbability=.01)],
     [ThresholdMutation(
-        SimulatedAnnealingMutation(GaussianAdditiveDeltaLog10FitnessAnnealedMutation(sigma=10),
-                                   key="sigma", alpha=.999),
+        SimulatedAnnealingMutation(GaussianAdditiveDeltaMutation(sigma=.3), key="sigma", alpha=.999),
         mutation_probability=.2)],
     [FitnessWeightedMeanCrossover()],
     [FitnessNorm2AvgLast2()],
@@ -112,50 +122,79 @@ the resulting 3D trajectory.
 dna/    3D model, provided by the course: RotTable (angle table), Traj3D (trajectory + plotting)
 gen/    our genetic algorithm: genetic.py (loop + benchmark), selection.py, crossover.py,
         mutation.py, fitness.py, rotTableExamples/ (best tables found)
-tests/  unit tests for RotTable and every selection / crossover / mutation operator
+tests/  unit tests: RotTable, Traj3D (fast path vs. reference loop), fitness functions and
+        every selection / crossover / mutation operator
 data/   FASTA sequences (8k and 180k plasmids)
 ```
 
 ## Team & my role
 
-Four students, one week. I (**Lucas Bello-Kern**) acted as technical lead, since I had
+Four students, one week. Everyone touched every part of the algorithm and design decisions
+were discussed together, but I (**Lucas Bello-Kern**) acted as technical lead, since I had
 already implemented genetic algorithms before:
 
-- **Architecture for parallel work.** I designed the split of the algorithm into abstract
-  operator interfaces (`Selection`, `Crossover`, `Mutation`, `Fitness`) plugged into one
-  generation loop, and wrote the first of them (`Mutation`). Each teammate could then
-  implement operators independently, and `benchmark()` compares any combination without
-  touching the loop.
+- **Architecture & organisation.** I designed the structure of the code: one file per step of
+  the algorithm, each step an abstract class (`Selection`, `Crossover`, `Mutation`, `Fitness`)
+  plugged into a single generation loop. I then split the work and explained to each teammate
+  what to implement and how. That way, four people could write operators in parallel without
+  conflicts, and `benchmark()` can compare any combination without touching the loop.
 - **Mutation operators.** Gaussian variants, the fitness-scaled step size, and the
   composable `ThresholdMutation` / `SimulatedAnnealingMutation` wrappers.
-- **Performance.** I rewrote the trajectory computation (`dna/Traj3D.py`). The combined
-  4×4 transform of each dinucleotide is now built once, so the cost per base pair drops from
-  five matrix products to one. A generator yields only the points the fitness needs instead
-  of storing the whole trajectory, and plotting became optional. This is what made runs on
-  the 180k-bp plasmid practical.
-- **Physics.** Fitness functions, and the reverse-complement symmetry so the 16
+- **Performance.** I rewrote the trajectory computation (`dna/Traj3D.py`):
+  - the 4×4 transform of each of the 16 dinucleotides is built once (five matrix products
+    per base pair → one);
+  - a generator yields only the points the fitness needs instead of storing the trajectory;
+  - the chain of products is reduced as a **balanced tree where identical sub-products are
+    computed only once** (in the spirit of Re-Pair grammar compression). The tree only
+    depends on the sequence, so it is built once and reused for every evaluation, which then
+    costs one batched numpy product per level.
+
+  One fitness evaluation on the 180k-bp plasmid went from ~88 ms to ~2 ms (×40).
+- **Modelling.** Fitness functions, and the reverse-complement symmetry so the 16
   dinucleotides are described by 10 independent sets of angles.
 
-Teammates:
+Teammates (main focus, everyone contributed elsewhere too):
 
-- **Farès Gati**: first skeleton and generation loop, abstract `Selection`, crossover
-  operators (`FitnessWeightedMean`, `ChooseBetweenParents`), type-checking.
-- **Florian Song**: selection operators and unit tests for selection, crossover and mutation.
-- **Arthur Hakimi**: first version of the benchmark, σ tuning, saving and reloading the best
-  tables (`rotTableExamples/`, `result_on_plasmid.py`).
+- **Farès Gati**: generation loop, crossover operators (`FitnessWeightedMean`,
+  `ChooseBetweenParents`), type-checking.
+- **Florian Song**: selection operators, unit tests for selection, crossover and mutation.
+- **Arthur Hakimi**: benchmarking and σ tuning, saving and reloading the best tables
+  (`result_on_plasmid.py`).
 - **Arthur & Florian**: written report and slides.
 
 Full report (FR): [`Rapport_EI_Jeux__evolutionnaires.pdf`](Rapport_EI_Jeux__evolutionnaires.pdf) ·
 Slides: [`SLIDE.pdf`](SLIDE.pdf)
+
+## Revisiting the code after the course
+
+The code was revisited a few months later:
+
+- **Performance**: the deduplicated product tree described above (×40 per evaluation on the
+  180k plasmid), which turned a 10-minute run into a 45-second one and made a 144-run
+  hyperparameter search affordable.
+- **Bugs found and fixed**, each with a regression test:
+  - the closure fitness compared the copy of the 2nd nucleotide with the 3rd one (off-by-one),
+    so even a perfectly closed loop scored ≈ 1.7 Å;
+  - simulated annealing was silently skipped when wrapped in `ThresholdMutation`, so σ never
+    decreased; `benchmark()` also shared the mutation object between runs, so the annealing
+    carried over from one run to the next;
+  - a guard compared an angle's *value* instead of its *index*, so twists were never mutated;
+  - the fitness list was misaligned with the individuals after selection, so crossover
+    weights used other individuals' scores;
+  - `TournamentWithHope` never actually let the loser win; a shared mutable default argument
+    in `RotTable`; a generator that was never consumed, so plots stayed empty.
+- The results announced at the end of the course week (< 10⁻¹¹ Å) came from a weaker fitness
+  (position only) and an earlier version of the code; the numbers above are reproducible
+  with the current code.
 
 ## What I would do with another week
 
 - **Reproducibility**: a single seeded `np.random.Generator` passed to every operator,
   plus a `--seed` CLI flag.
 - **Configuration**: a CLI and a config dataclass instead of editing `gen/__main__.py`.
-- **Speed**: cache fitness values of unchanged survivors, and vectorise or `numba`-compile
-  the matrix chain.
-- **Tests**: cover `Traj3D`, the fitness functions and an end-to-end run on a short sequence.
+- **Speed**: cache the fitness of unchanged survivors, and run the population's
+  evaluations in parallel.
+- **Tests**: an end-to-end run of the GA on a short sequence.
 
 ## How is DNA structure actually predicted?
 

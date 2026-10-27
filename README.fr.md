@@ -2,6 +2,8 @@
 
 ![CentraleSupelec Logo](./documents/centralesupelec-logo.jpg)
 
+> Version rendue à la fin de la semaine de projet (janvier 2026). Le code a été corrigé et optimisé depuis : les résultats à jour sont dans le [README anglais](README.md).
+
 ## Membres
 
 - Lucas Bello-Kern
@@ -75,7 +77,7 @@ dans le terminal (ou python3, ou python).
 
 Les paramètres sont, dans l'ordre, le nombre de générations, la taille de la population, le pourcentage d'individus gardés, le taux de duplication, le taux de migration, le nom du fichier dans lequel est écrit le plasmide, le type de sélection, de mutation avec la probabilité de mutation et le facteur de diminution de l'écart-type, et le type de reproduction.
 Vous pouvez vous amuser en changeant les arguments dans `main.py`.
-Vous pouvez également constater les résultats des tables de rotation en décommentant la ligne `any_rottable_result`et en renseignant le chemin vers un fichier json contenant une table de rotation et un chemin vers le fichier fasta sur lequel a été entraîné l'algorithme (Ici est prérenseigné un résultat de $3*10^{-12}$ Angstrom sur le plasmide de 8000 nucléotides et un résultat de $5*10^{-10}$ sur le plasmide de 180000 nucléotides)
+Vous pouvez également constater les résultats des tables de rotation en décommentant la ligne `any_rottable_result`et en renseignant le chemin vers un fichier json contenant une table de rotation et un chemin vers le fichier fasta sur lequel a été entraîné l'algorithme
 
 Assurez-vous d'avoir installer les modules nécessaires dans `requirements.txt`
 Le score du meilleur individu, la moyenne, la médiane et l'écart type seront donné pour chaque génération jusqu'à la dernière génération. Un graphique contenant les courbes s'affichera.
