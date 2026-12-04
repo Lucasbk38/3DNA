@@ -28,7 +28,7 @@ class FitnessNorm2Last(Fitness):
     def evaluate(self, rot_table: RotTable, traj: Traj3D, seq: str):
         [x] = list(traj.compute(seq + seq[:1], rot_table))
 
-        return float(-np.linalg.norm(x, 2) / 2) # Minus euclidean norm of the last point of the DNA (we search to minimize it)
+        return float(-np.linalg.norm(x, 2)) # Minus the distance between the copy of the first nucleotide and the real one
     
 
 class FitnessNorm2AvgLast2(Fitness):
@@ -44,6 +44,6 @@ class FitnessNorm2AvgLast2(Fitness):
         d1 = np.linalg.norm(b, 2)
         d2 = np.linalg.norm(a - c, 2)
 
-        return float(-(d1 + d2) / 2) # Minus euclidean norm of the last point of the DNA (we search to minimize it)
+        return float(-(d1 + d2) / 2) # Minus the mean closure distance of the first two nucleotides
     
 

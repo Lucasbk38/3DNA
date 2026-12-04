@@ -22,7 +22,7 @@ class TestFitness(unittest.TestCase):
         n = len(self.seq)
         points = self.full_trajectory(self.seq + self.seq[:1])
 
-        expected = -np.linalg.norm(points[n]) / 2
+        expected = -np.linalg.norm(points[n])
         self.assertAlmostEqual(FitnessNorm2Last().evaluate(self.rot_table, Traj3D(), self.seq), expected)
 
     def test_norm2_avg_last2(self):
