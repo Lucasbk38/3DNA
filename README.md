@@ -1,7 +1,10 @@
 # 3DNA — Closing a plasmid with a genetic algorithm
 
-> One-week team project (CentraleSupélec, *Game Theory & Evolutionary Algorithms*, 4 students).
-> 🇫🇷 Version française : [README.fr.md](README.fr.md)
+[![tests](https://github.com/Lucasbk38/3DNA/actions/workflows/tests.yml/badge.svg)](https://github.com/Lucasbk38/3DNA/actions/workflows/tests.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+
+> One-week team project (CentraleSupélec, *Game Theory & Evolutionary Algorithms*, 4 students),
+> revisited afterwards. 🇫🇷 Version française : [README.fr.md](README.fr.md)
 
 A DNA sequence can be turned into a 3D curve: each pair of consecutive nucleotides
 (a *dinucleotide*, e.g. `AG`) bends and twists the double helix by a characteristic set of
@@ -14,9 +17,20 @@ use plasmids, whose shape we know (a loop), to fit the model. The irony is not l
 used *genetic* algorithms to work on *genetic* material.
 
 <p align="center">
-  <img src="documents/RotTable.png" alt="Rotation table" width="45%"/>
-  <img src="documents/Traj3D.png" alt="3D trajectory construction" width="50%"/>
+  <img src="documents/plasmid-before-after.png" alt="3D trajectory of the 8k plasmid with the standard and the evolved angle table" width="95%"/>
 </p>
+
+**Highlights**
+
+- Closes a 7,939-bp plasmid to **0.19 Å** (about 1/18 of the 3.38 Å base-pair spacing) in
+  ~45 s on a laptop, and a 180,184-bp plasmid to 2.6 Å.
+- **×40 faster fitness evaluation** after rewriting the trajectory computation as a
+  deduplicated, vectorised (NumPy) tree of matrix products.
+- Modular design: each step of the GA is an abstract class with interchangeable
+  implementations, and any combination is benchmarked with one call.
+- 43 unit tests (pytest). Eight bugs found when revisiting the code, each fixed with a
+  regression test.
+- Stack: Python 3.11, NumPy, Matplotlib, pytest.
 
 ## Results
 
@@ -30,7 +44,7 @@ land from the real ones, in Å (1 Å = 0.1 nm; consecutive base pairs are 3.38 �
 
 The plasmid closes to within a fraction of a base-pair spacing, in under a minute on a laptop.
 Closing only the position (`FitnessNorm2Last`, ignoring the direction) is much easier: it
-reaches 0.003–0.05 Å on the 8k plasmid. The best tables are saved in
+reaches 0.005–0.1 Å on the 8k plasmid (seeds 1/2/3: 0.10 / 0.057 / 0.005 Å). The best tables are saved in
 [`gen/rotTableExamples/`](gen/rotTableExamples), with the score in the file name, and
 `python -m gen` reproduces the 8k result (seeded).
 
@@ -50,11 +64,18 @@ statistically established.
 
 ## How it works
 
+<p align="center">
+  <img src="documents/RotTable.png" alt="Rotation table" width="45%"/>
+  <img src="documents/Traj3D.png" alt="3D trajectory construction" width="50%"/>
+</p>
+
 **Individual.** A rotation table: for each of the 10 independent dinucleotides (the 6 others
 follow by complementarity), three angles in degrees: *twist* (rotation around the helix
 axis), *wedge* (bending angle) and *direction* (in which direction the bend happens).
 Each angle is constrained to `mean ± SD` from the experimental table
-[`dna/table.json`](dna/table.json), so every solution remains physically plausible.
+[`dna/table.json`](dna/table.json), so every solution remains physically plausible. The table
+gives every direction an SD of 0, so directions stay at their mean: only twists and wedges
+evolve (20 free parameters).
 
 **Fitness (maximised, 0 is perfect).** We build the 3D trajectory by chaining 4×4
 homogeneous transformation matrices (`dna/Traj3D.py`) and score how badly it fails to
@@ -66,9 +87,9 @@ also come back *in the right direction*: the loop closes smoothly instead of for
 **Generation loop** (`gen/genetic.py`):
 
 ```
-evaluate → select survivors (keepRate)
-         → mutated copies of survivors (duplicateRate)
-         → fresh random individuals, "salt" against premature convergence (saltRate)
+evaluate → select survivors (keep_rate)
+         → mutated copies of survivors (duplicate_rate)
+         → fresh random individuals, "salt" against premature convergence (salt_rate)
          → crossover to refill the population → mutate the children
 ```
 
@@ -109,17 +130,20 @@ python3 -m venv venv && source venv/bin/activate
 pip install -r requirements-dev.txt   # requirements.txt + pytest, pytest-cov
 
 python -m gen                          # run the GA / benchmark configured in gen/__main__.py
+                                       # (best table → gen/rotTableExamples/, convergence plot → fig.png)
 python -m pytest                       # unit tests
 ```
 
 Run commands from the repository root (`dna/table.json` is loaded with a relative path).
+Docker and conda alternatives: [INSTALL.md](INSTALL.md).
 `gen/result_on_plasmid.py::any_rottable_result(json, fasta)` reloads a saved table and plots
 the resulting 3D trajectory.
 
 ## Project layout
 
 ```
-dna/    3D model, provided by the course: RotTable (angle table), Traj3D (trajectory + plotting)
+dna/    3D model, provided by the course (trajectory computation rewritten by us):
+        RotTable (angle table), Traj3D (trajectory + plotting)
 gen/    our genetic algorithm: genetic.py (loop + benchmark), selection.py, crossover.py,
         mutation.py, fitness.py, rotTableExamples/ (best tables found)
 tests/  unit tests: RotTable, Traj3D (fast path vs. reference loop), fitness functions and
@@ -178,7 +202,8 @@ The code was revisited a few months later:
   - simulated annealing was silently skipped when wrapped in `ThresholdMutation`, so σ never
     decreased; `benchmark()` also shared the mutation object between runs, so the annealing
     carried over from one run to the next;
-  - a guard compared an angle's *value* instead of its *index*, so twists were never mutated;
+  - a guard compared an angle's *value* instead of its *index*: only angles below 2° could
+    mutate, so no twist and only the smallest wedges ever did;
   - the fitness list was misaligned with the individuals after selection, so crossover
     weights used other individuals' scores;
   - `TournamentWithHope` never actually let the loser win; a shared mutable default argument
@@ -196,7 +221,8 @@ The code was revisited a few months later:
   evaluations in parallel.
 - **Tests**: an end-to-end run of the GA on a short sequence.
 
-## How is DNA structure actually predicted?
+<details>
+<summary><b>How is DNA structure actually predicted?</b> (context: what this toy model is and is not)</summary>
 
 This project is a **teaching toy model**. Closing a curve is a geometric constraint, not a
 prediction of real structure. The underlying angle table descends from the dinucleotide
@@ -209,7 +235,7 @@ In practice:
   fields such as parmbsc1 or OL15) and coarse-grained models such as oxDNA.
 - **Sequence → shape prediction**: [DNAshape](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3692085/)
   and [Deep DNAshape](https://pmc.ncbi.nlm.nih.gov/articles/PMC10858265) predict local
-  features (groove width, roll, …). [3DNA](http://x3dna.org) builds and analyses geometry
+  features (groove width, roll, …). [3DNA](https://x3dna.org) builds and analyses geometry
   from step parameters.
 - **Deep learning on complexes**: AlphaFold 3 and RoseTTAFold All-Atom can model nucleic acids,
   though with lower accuracy than for proteins.
@@ -222,3 +248,5 @@ mostly for RNA secondary structure with pseudoknots
 dynamic programming rather than the standard tool. 3D structure matters for medicine because
 it governs gene regulation and protein–DNA binding. For example, disrupting chromatin domains
 (TADs) can cause developmental disease.
+
+</details>
