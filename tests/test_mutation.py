@@ -20,13 +20,19 @@ class TestMutations(unittest.TestCase):
         self.base_mutator = GaussianAdditiveMutation(sigma=0.1)
         self.sa_mutator = SimulatedAnnealingMutation(mutation=self.base_mutator, key="sigma", alpha=0.5)
 
-    def test_direction_is_not_mutated(self):
-        """Only twist and wedge (indices 0 and 1) are mutated, the direction (index 2) is kept"""
+    def test_only_angles_with_uncertainty_are_mutated(self):
+        """Angles with a non-zero SD (twist, wedge) mutate, angles with SD 0 (direction) are kept"""
         mutator = GaussianAdditiveMutation(sigma=10.0)
         mutated = mutator.mutate(self.individual, fitness=-1.0)
 
-        for k in mutated.rot_table:
-            self.assertEqual(mutated.rot_table[k][2], self.individual.rot_table[k][2])
+        for i in range(3):
+            changed = [mutated.rot_table[k][i] != self.individual.rot_table[k][i] for k in mutated.rot_table]
+            fixed = [rotTableConfig[k][3 + i] == 0 for k in mutated.rot_table]
+            for c, f in zip(changed, fixed):
+                if f:
+                    self.assertFalse(c)
+            if not all(fixed):
+                self.assertTrue(any(changed))
 
     def test_mutation_does_not_modify_original_individual(self):
         """Checks that a new object is returned"""
@@ -50,48 +56,36 @@ class TestMutations(unittest.TestCase):
         mutated_individual = GaussianAdditiveMutation().mutate(self.individual, -1)
         for k, dinuc in mutated_individual.rot_table.items():
             for i, val in enumerate(dinuc):
-                if i >= 2:
-                    self.assertEqual(val, self.individual.rot_table[k][i])
-                else:
-                    min_val = rotTableConfig[k][i] - rotTableConfig[k][3 + i]
-                    max_val = rotTableConfig[k][i] + rotTableConfig[k][3 + i]
-                    self.assertTrue(min_val <= val <= max_val)
+                min_val = rotTableConfig[k][i] - rotTableConfig[k][3 + i]
+                max_val = rotTableConfig[k][i] + rotTableConfig[k][3 + i]
+                self.assertTrue(min_val <= val <= max_val)
 
     def test_mutations_GADM(self):
         """Tests that GaussianAdditiveDelta mutations respect the value ranges"""
         mutated_individual = GaussianAdditiveDeltaMutation().mutate(self.individual, -1)
         for k, dinuc in mutated_individual.rot_table.items():
             for i, val in enumerate(dinuc):
-                if i >= 2:
-                    self.assertEqual(val, self.individual.rot_table[k][i])
-                else:
-                    min_val = rotTableConfig[k][i] - rotTableConfig[k][3 + i]
-                    max_val = rotTableConfig[k][i] + rotTableConfig[k][3 + i]
-                    self.assertTrue(min_val <= val <= max_val)
+                min_val = rotTableConfig[k][i] - rotTableConfig[k][3 + i]
+                max_val = rotTableConfig[k][i] + rotTableConfig[k][3 + i]
+                self.assertTrue(min_val <= val <= max_val)
     
     def test_mutations_GADLogM(self):
         """Tests that GaussianAdditiveDeltaLog10FitnessAnnealed mutations respect the value ranges"""
         mutated_individual = GaussianAdditiveDeltaLog10FitnessAnnealedMutation().mutate(self.individual, -1)
         for k, dinuc in mutated_individual.rot_table.items():
             for i, val in enumerate(dinuc):
-                if i >= 2:
-                    self.assertEqual(val, self.individual.rot_table[k][i])
-                else:
-                    min_val = rotTableConfig[k][i] - rotTableConfig[k][3 + i]
-                    max_val = rotTableConfig[k][i] + rotTableConfig[k][3 + i]
-                    self.assertTrue(min_val <= val <= max_val)
+                min_val = rotTableConfig[k][i] - rotTableConfig[k][3 + i]
+                max_val = rotTableConfig[k][i] + rotTableConfig[k][3 + i]
+                self.assertTrue(min_val <= val <= max_val)
 
     def test_mutations_GMM(self):
         """Tests that GaussianMultiplicative mutations respect the value ranges"""
         mutated_individual = GaussianMultiplicativeMutation().mutate(self.individual, -1)
         for k, dinuc in mutated_individual.rot_table.items():
             for i, val in enumerate(dinuc):
-                if i >= 2:
-                    self.assertEqual(val, self.individual.rot_table[k][i])
-                else:
-                    min_val = rotTableConfig[k][i] - rotTableConfig[k][3 + i]
-                    max_val = rotTableConfig[k][i] + rotTableConfig[k][3 + i]
-                    self.assertTrue(min_val <= val <= max_val)
+                min_val = rotTableConfig[k][i] - rotTableConfig[k][3 + i]
+                max_val = rotTableConfig[k][i] + rotTableConfig[k][3 + i]
+                self.assertTrue(min_val <= val <= max_val)
 
 
     def test_alpha_decay(self):

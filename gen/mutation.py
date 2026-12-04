@@ -20,14 +20,14 @@ class Mutation(ABC):
 
         for k, dinuc in individual.rot_table.items():
             rot_table_dict[k] = []
-            for i, e in enumerate(dinuc):
-                if i >= 2:
+            for i, e in enumerate(dinuc):  # twist, wedge, direction
+                center = rotTableConfig[k][i]
+                delta = rotTableConfig[k][3 + i]
+                if delta == 0:  # no uncertainty (every direction in table.json): the angle is fixed
                     rot_table_dict[k].append(e)
-                else:
-                    center = rotTableConfig[k][i]
-                    delta = rotTableConfig[k][3 + i]
-                    mutated_value = self.mutate_value(e, delta, log_fit)
-                    rot_table_dict[k].append(float(np.clip(mutated_value, center - delta, center + delta)))
+                    continue
+                mutated_value = self.mutate_value(e, delta, log_fit)
+                rot_table_dict[k].append(float(np.clip(mutated_value, center - delta, center + delta)))
 
         return RotTable(rot_table_dict)
     
